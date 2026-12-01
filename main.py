@@ -72,7 +72,7 @@ def main():
         t.start()
 
     #DURATION_SECONDS = 12 * 60 * 60  # 12 hours
-    DURATION_SECONDS = 60
+    DURATION_SECONDS = 100
 
     terrarium_wake_time = time.time()
     end_time = terrarium_wake_time + DURATION_SECONDS
@@ -96,7 +96,11 @@ def main():
     print("Audio EQ visualizer launched")
 
     try:
-        scale = asyncio.run(get_scale())
+        try:
+            scale = asyncio.run(get_scale())
+        except Exception as e:
+            print(f"Error occurred while fetching scale: {e}")
+            scale = ["A", "A#", "B", "C", "C#", "D", "D#"]
 
         for plant in plant_list:
             plant.set_scale(scale)
