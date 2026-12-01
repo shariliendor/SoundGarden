@@ -2,6 +2,10 @@ import time
 import numpy as np
 import matplotlib.pyplot as plt
 
+# Which monitor the oscilloscope opens on. Names come from the
+# "Detected Displays" list that visualizer.py writes to script.log.
+OSCILLOSCOPE_DISPLAY_NAME = "HDMI-A-1"
+
 
 class PlantOscilloscope:
 
@@ -53,9 +57,14 @@ class PlantOscilloscope:
             figsize=(12, 7)
         )
 
-        # Fullscreen
+        # Put the window on its monitor, then go fullscreen there.
+        # Without this the window manager picks the screen, which under
+        # cron puts both windows on the same display.
+        manager = self.plt.get_current_fig_manager()
+        self.place_on_display(manager, OSCILLOSCOPE_DISPLAY_NAME)
+
         try:
-            self.plt.get_current_fig_manager().full_screen_toggle()
+            manager.full_screen_toggle()
         except Exception:
             pass
 
@@ -187,6 +196,39 @@ class PlantOscilloscope:
 
         print("Oscilloscope initialized")
         print("Blitting enabled:", self.use_blitting)
+
+    def place_on_display(self, manager, display_name):
+
+        window = getattr(manager, "window", None)
+
+        try:
+            from matplotlib.backends.qt_compat import QtGui
+            screens = QtGui.QGuiApplication.screens()
+        except Exception:
+            print(
+                "Oscilloscope: not using a Qt backend "
+                f"({plt.get_backend()}), can't choose a display"
+            )
+            return
+
+        target = None
+        for screen in screens:
+            if screen.name() == display_name:
+                target = screen
+                break
+
+        if target is None:
+            print(
+                f"Oscilloscope: display {display_name} not found, "
+                "using the default screen"
+            )
+            return
+
+        window.winId()  # make sure the native window exists
+        window.windowHandle().setScreen(target)
+        window.setGeometry(target.geometry())
+
+        print(f"Oscilloscope placed on {display_name}")
 
     def on_key_press(self, event):
 

@@ -25,9 +25,10 @@ FULL_LEVEL_DB = -30
 DISPLAY_ATTACK_SECONDS = 0.05
 DISPLAY_RELEASE_SECONDS = 1.5
 
-# Second display configuration
-SECOND_DISPLAY_X = 1024
-SECOND_DISPLAY_Y = 0
+# Which monitor the EQ visualizer opens on (the oscilloscope uses
+# HDMI-A-1, see oscilloscope.py). Names are printed under
+# "Detected Displays" in script.log.
+VISUALIZER_DISPLAY_NAME = "HDMI-A-2"
 
 
 class AudioEQVisualizer(QtWidgets.QMainWindow):
@@ -293,50 +294,34 @@ def main():
             f"{screen.geometry().getRect()}"
         )
 
-    # Find the second display using its expected coordinates
-    second_screen = None
+    # Find the visualizer's display by name. (Matching by coordinates
+    # broke when the point (0, 0) matched the oscilloscope's screen.)
+    target_screen = None
 
     for screen in screens:
 
-        geometry = screen.geometry()
-
-        if (
-            geometry.x() <= SECOND_DISPLAY_X < geometry.x() + geometry.width()
-            and geometry.y() <= SECOND_DISPLAY_Y < geometry.y() + geometry.height()
-        ):
-            second_screen = screen
+        if screen.name() == VISUALIZER_DISPLAY_NAME:
+            target_screen = screen
             break
 
-    # Fallback to second detected display
-    if second_screen is None and len(screens) >= 2:
-
-        second_screen = screens[1]
-
-    if second_screen is not None:
+    if target_screen is None:
 
         print(
-            f"\nOpening fullscreen visualizer on: "
-            f"{second_screen.name()}"
+            f"\nWARNING: Display {VISUALIZER_DISPLAY_NAME} not detected!"
         )
 
-        # Move window to second display before fullscreen
-        visualizer.setGeometry(
-            second_screen.geometry()
-        )
+        target_screen = screens[1] if len(screens) >= 2 else screens[0]
 
-    else:
+    print(
+        f"\nOpening fullscreen visualizer on: "
+        f"{target_screen.name()}"
+    )
 
-        print(
-            "\nWARNING: Second display not detected!"
-        )
-
-        print(
-            "Opening fullscreen visualizer on primary display."
-        )
-
-        visualizer.setGeometry(
-            screens[0].geometry()
-        )
+    # Tie the window to that screen before going fullscreen, so
+    # fullscreen happens on that monitor rather than the default one
+    visualizer.winId()  # make sure the native window exists
+    visualizer.windowHandle().setScreen(target_screen)
+    visualizer.setGeometry(target_screen.geometry())
 
     # Automatically enter fullscreen
     visualizer.showFullScreen()

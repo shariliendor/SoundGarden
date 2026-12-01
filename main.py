@@ -5,6 +5,12 @@ import subprocess
 import os
 import sys
 
+# Use Qt's X11 (XWayland) mode so the oscilloscope and EQ visualizer can
+# each be put on their own monitor. Under native Wayland, apps can't pick
+# where their windows go. Set before matplotlib/Qt load; the visualizer
+# subprocess inherits it.
+os.environ["QT_QPA_PLATFORM"] = "xcb"
+
 import RPi.GPIO as GPIO
 GPIO.setmode(GPIO.BCM)
 

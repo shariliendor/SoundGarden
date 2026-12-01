@@ -12,6 +12,10 @@ source /home/soundGarden/SoundGarden/soundGardenVENV/bin/activate
 # Tell Python which graphical display to use
 export DISPLAY=:0
 
+# Run Qt windows through X11 (XWayland) so they can be placed on a
+# specific monitor; this matches what main.py sets for manual runs
+export QT_QPA_PLATFORM=xcb
+
 # Tell Python which PyAudio interface to use
 export XDG_RUNTIME_DIR=/run/user/1000
 export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
